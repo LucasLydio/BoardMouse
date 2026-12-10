@@ -1,0 +1,16 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.lucaslydio.boardmouse'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.lucaslydio.boardmouse'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+    }
+}
