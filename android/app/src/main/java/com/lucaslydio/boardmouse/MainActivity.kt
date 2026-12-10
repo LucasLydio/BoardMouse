@@ -206,7 +206,7 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     status.text = "●  Connection failed  ·  Tap ⋮ to retry"
                     status.setTextColor(Color.rgb(248, 81, 73))
-                    showMessage("Connection failed", "Could not connect to $hostAddress:$serverPort.\n\n\${e.localizedMessage ?: "Check the IP, port, Wi-Fi and receiver."}")
+                    showMessage("Connection failed", "Could not connect to $hostAddress:$serverPort.\n\n${e.localizedMessage ?: "Check the IP, port, Wi-Fi and receiver."}")
                 }
             }
         }
@@ -298,7 +298,7 @@ class MainActivity : Activity() {
                     val dy = (event.y - lastY) * 1.6f
                     lastX = event.x
                     lastY = event.y
-                    if (dx != 0f || dy != 0f) send("move", "\"dx\":\${dx.roundToInt()},\"dy\":\${dy.roundToInt()}")
+                    if (dx != 0f || dy != 0f) send("move", "\"dx\":${dx.roundToInt()},\"dy\":${dy.roundToInt()}")
                     return true
                 }
                 MotionEvent.ACTION_UP -> {
