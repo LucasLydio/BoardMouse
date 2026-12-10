@@ -314,7 +314,8 @@ class MainActivity : Activity() {
                     val task = Runnable {
                         if (!moved && fingerDown) {
                             holding = true
-                            send("buttonDown", "\\"button\\":\\"left\\"")
+                            lastTapTime = 0L
+                            send("buttonDown", "\"button\":\"left\"")
                         }
                     }
                     holdTask = task
@@ -326,24 +327,25 @@ class MainActivity : Activity() {
                         (kotlin.math.abs(event.x - downX) > touchSlop ||
                          kotlin.math.abs(event.y - downY) > touchSlop)) {
                         moved = true
+                        lastTapTime = 0L
                         holdTask?.let { gestureHandler.removeCallbacks(it) }
                     }
                     val dx = (event.x - lastX) * 1.6f
                     val dy = (event.y - lastY) * 1.6f
                     lastX = event.x
                     lastY = event.y
-                    if (dx != 0f || dy != 0f) send("move", "\\"dx\\":${dx.roundToInt()},\\"dy\\":${dy.roundToInt()}")
+                    if (dx != 0f || dy != 0f) send("move", "\"dx\":${dx.roundToInt()},\"dy\":${dy.roundToInt()}")
                     return true
                 }
                 MotionEvent.ACTION_UP -> {
                     holdTask?.let { gestureHandler.removeCallbacks(it) }
                     if (holding) {
-                        send("buttonUp", "\\"button\\":\\"left\\"")
+                        send("buttonUp", "\"button\":\"left\"")
                         holding = false
                     } else if (!moved) {
                         val now = event.eventTime
                         if (lastTapTime != 0L && now - lastTapTime <= 350L) {
-                            send("click", "\\"button\\":\\"left\\"")
+                            send("click", "\"button\":\"left\"")
                             lastTapTime = 0L
                         } else {
                             lastTapTime = now
@@ -355,7 +357,7 @@ class MainActivity : Activity() {
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     holdTask?.let { gestureHandler.removeCallbacks(it) }
-                    if (holding) send("buttonUp", "\\"button\\":\\"left\\"")
+                    if (holding) send("buttonUp", "\"button\":\"left\"")
                     holding = false
                     fingerDown = false
                     isPressed = false
