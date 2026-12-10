@@ -155,6 +155,14 @@ internal sealed class MainForm : Form
                 var button = root.TryGetProperty("button", out var b) ? b.GetString() : "left";
                 Mouse.Click(button);
                 break;
+            case "buttonDown":
+                var downButton = root.TryGetProperty("button", out var down) ? down.GetString() : "left";
+                Mouse.ButtonDown(downButton);
+                break;
+            case "buttonUp":
+                var upButton = root.TryGetProperty("button", out var up) ? up.GetString() : "left";
+                Mouse.ButtonUp(upButton);
+                break;
             case "scroll":
                 Mouse.Scroll(GetInt(root, "dy"));
                 break;
@@ -218,15 +226,23 @@ internal static class Mouse
 
     public static void Click(string? button)
     {
-        var flags = button switch
-        {
-            "right" => (RightDown, RightUp),
-            "middle" => (MiddleDown, MiddleUp),
-            _ => (LeftDown, LeftUp)
-        };
-        Send(flags.Item1);
-        Send(flags.Item2);
+        ButtonDown(button);
+        ButtonUp(button);
     }
+
+    public static void ButtonDown(string? button) => Send(button switch
+    {
+        "right" => RightDown,
+        "middle" => MiddleDown,
+        _ => LeftDown
+    });
+
+    public static void ButtonUp(string? button) => Send(button switch
+    {
+        "right" => RightUp,
+        "middle" => MiddleUp,
+        _ => LeftUp
+    });
 
     private static void Send(uint flags, int dx = 0, int dy = 0, uint data = 0)
     {
