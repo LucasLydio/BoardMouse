@@ -1,28 +1,24 @@
 # BoardMouse
 
-Turn an Android phone into a Wi-Fi trackpad for a computer on the same local network.
+Turn an Android phone into a wireless trackpad for a Windows notebook on the same local network.
 
-## Status
+## Quick start (Windows + Android)
 
-Initial source scaffold. The Android client and desktop receiver communicate over a local TCP connection. Use only on a trusted private network.
+1. Download the **BoardMouse-Windows-x64** artifact from the latest successful GitHub Actions run.
+2. Extract the ZIP and run `BoardMouse.Desktop.exe`. It is a self-contained Windows app; .NET and Python do not need to be installed.
+3. If Windows Firewall asks, allow BoardMouse on **Private networks only**.
+4. The desktop window displays the notebook's local IPv4 addresses and listens on TCP port **8765**.
+5. Open BoardMouse on Android, tap the three-dot menu → Connection settings, and enter the notebook IP and port 8765.
 
-## Desktop receiver
+The desktop app stays in the Windows notification area when minimized. Double-click its tray icon to reopen it.
 
-Requires Python 3.10+ and `pynput`:
+## Build
 
-```bash
-python -m pip install -r receiver/requirements.txt
-python receiver/boardmouse_server.py --host 0.0.0.0 --port 8765
-```
+- Android APK: `gradle -p android assembleDebug`
+- Windows companion: `dotnet publish desktop/BoardMouse.Desktop.csproj -c Release -r win-x64 --self-contained true`
 
-Allow TCP port 8765 through your computer firewall on private networks only. The receiver prints LAN addresses; enter one in the Android app.
+GitHub Actions builds both artifacts on pushes to `main` and manual workflow runs.
 
-## Build APK
+## Network and security
 
-Open `android/` in Android Studio, or run `gradle -p android assembleDebug`. The APK is generated at `android/app/build/outputs/apk/debug/app-debug.apk`.
-
-GitHub Actions builds a debug APK on pushes to `main`; download it from the workflow run's Artifacts section.
-
-## Security note
-
-This initial version does not encrypt traffic or authenticate clients. Do not expose the receiver port to the public internet. Use only on a trusted LAN.
+Both devices must be on a network that permits device-to-device communication. The Windows companion listens on all network adapters on TCP port 8765. Use only on a trusted private LAN, allow it through Windows Firewall on private networks only, and never expose port 8765 to the public internet. This prototype does not yet encrypt traffic or authenticate/pair clients.
