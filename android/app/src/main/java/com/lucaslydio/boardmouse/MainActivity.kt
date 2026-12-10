@@ -6,6 +6,9 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.ViewConfiguration
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -93,12 +96,12 @@ class MainActivity : Activity() {
 
         val pad = TrackpadView().apply {
             background = rounded(Color.rgb(25, 33, 43), 18)
-            contentDescription = "Touchpad area. Move one finger to move the cursor and tap to click."
+            contentDescription = "Touchpad area. Move to move the cursor, double tap to click, and hold to drag."
         }
         root.addView(pad, LinearLayout.LayoutParams(-1, 0, 1f))
 
         val hint = TextView(this).apply {
-            text = "MOVE  •  TAP TO CLICK"
+            text = "MOVE  •  DOUBLE TAP TO CLICK  •  HOLD TO DRAG"
             textSize = 11f
             letterSpacing = 1.3f
             gravity = Gravity.CENTER
@@ -286,37 +289,87 @@ class MainActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
 
     private inner class TrackpadView : View(this@MainActivity) {
+        private val gestureHandler = Handler(Looper.getMainLooper())
+        private val touchSlop = ViewConfiguration.get(this@MainActivity).scaledTouchSlop
+        private var downX = 0f
+        private var downY = 0f
+        private var moved = false
+        private var holding = false
+        private var fingerDown = false
+        private var lastTapTime = 0L
+        private var holdTask: Runnable? = null
+
         override fun onTouchEvent(event: MotionEvent): Boolean {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     lastX = event.x
                     lastY = event.y
+                    downX = event.x
+                    downY = event.y
+                    moved = false
+                    holding = false
+                    fingerDown = true
+                    isPressed = true
+                    holdTask?.let { gestureHandler.removeCallbacks(it) }
+                    val task = Runnable {
+                        if (!moved && fingerDown) {
+                            holding = true
+                            send("buttonDown", "\\"button\\":\\"left\\"")
+                        }
+                    }
+                    holdTask = task
+                    gestureHandler.postDelayed(task, 350)
                     return true
                 }
                 MotionEvent.ACTION_MOVE -> {
+                    if (!moved && !holding &&
+                        (kotlin.math.abs(event.x - downX) > touchSlop ||
+                         kotlin.math.abs(event.y - downY) > touchSlop)) {
+                        moved = true
+                        holdTask?.let { gestureHandler.removeCallbacks(it) }
+                    }
                     val dx = (event.x - lastX) * 1.6f
                     val dy = (event.y - lastY) * 1.6f
                     lastX = event.x
                     lastY = event.y
-                    if (dx != 0f || dy != 0f) send("move", "\"dx\":${dx.roundToInt()},\"dy\":${dy.roundToInt()}")
+                    if (dx != 0f || dy != 0f) send("move", "\\"dx\\":${dx.roundToInt()},\\"dy\\":${dy.roundToInt()}")
                     return true
                 }
                 MotionEvent.ACTION_UP -> {
-                    performClick()
+                    holdTask?.let { gestureHandler.removeCallbacks(it) }
+                    if (holding) {
+                        send("buttonUp", "\\"button\\":\\"left\\"")
+                        holding = false
+                    } else if (!moved) {
+                        val now = event.eventTime
+                        if (lastTapTime != 0L && now - lastTapTime <= 350L) {
+                            send("click", "\\"button\\":\\"left\\"")
+                            lastTapTime = 0L
+                        } else {
+                            lastTapTime = now
+                        }
+                    }
+                    fingerDown = false
+                    isPressed = false
                     return true
                 }
-                MotionEvent.ACTION_CANCEL -> return true
+                MotionEvent.ACTION_CANCEL -> {
+                    holdTask?.let { gestureHandler.removeCallbacks(it) }
+                    if (holding) send("buttonUp", "\\"button\\":\\"left\\"")
+                    holding = false
+                    fingerDown = false
+                    isPressed = false
+                    return true
+                }
             }
             return true
         }
 
         override fun performClick(): Boolean {
             super.performClick()
-            send("click", "\"button\":\"left\"")
             return true
         }
     }
-
     override fun onDestroy() {
         try { writer?.close() } catch (_: Exception) {}
         try { connection?.close() } catch (_: Exception) {}
