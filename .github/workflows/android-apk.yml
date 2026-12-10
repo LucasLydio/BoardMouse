@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build BoardMouse apps
 
 on:
   push:
@@ -11,7 +11,8 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  android:
+    name: Build Android APK
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +27,22 @@ jobs:
         run: gradle -p android assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: BoardMouse-debug-apk
+          name: BoardMouse-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  windows:
+    name: Build Windows desktop companion
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish self-contained Windows app
+        run: dotnet publish desktop/BoardMouse.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BoardMouse-Windows-x64
+          path: desktop/bin/Release/net8.0-windows/win-x64/publish/
           if-no-files-found: error
