@@ -167,7 +167,7 @@ internal sealed class MainForm : Form
     private void UpdateStatus(string message, Color color)
     {
         if (IsDisposed || !IsHandleCreated) return;
-        BeginInvoke(() => { status.Text = message; status.ForeColor = color; });
+        BeginInvoke(new Action(() => { status.Text = message; status.ForeColor = color; }));
     }
 
     private static string[] GetLocalIPv4() =>
